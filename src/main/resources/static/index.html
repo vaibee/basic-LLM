@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Salary Offer Analyzer</title>
+</head>
+<body>
+
+<h2>Upload Offer PDF</h2>
+
+<input type="file" id="file" accept="application/pdf">
+<button onclick="analyze()">Analyze</button>
+
+<pre id="output"></pre>
+
+<script>
+async function analyze() {
+    const file = document.getElementById("file").files[0];
+    if (!file) {
+        alert("Choose a PDF first!");
+        return;
+    }
+
+    const form = new FormData();
+    form.append("file", file);
+
+    document.getElementById("output").textContent = "Analyzing...";
+
+    const res = await fetch("/analyze-offer", {
+        method: "POST",
+        body: form
+    });
+
+    const text = await res.text();
+    try {
+        document.getElementById("output").textContent =
+            JSON.stringify(JSON.parse(text), null, 2);
+    } catch {
+        document.getElementById("output").textContent = text;
+    }
+}
+</script>
+
+</body>
+</html>
