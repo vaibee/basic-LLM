@@ -28,7 +28,8 @@ public class AnalyzeService {
                 String pdfText = new PDFTextStripper().getText(pdf);
 
                 String prompt = """
-                    You are a job offer and salary negotiation expert. Analyze the following offer text and return ONLY a strict JSON object with the following fields:
+                    You are a job offer and salary negotiation expert. Analyze the following offer text and
+                     return ONLY a strict JSON object with the following fields:
 
                     {
                       "recommendedBaseSalary": number,

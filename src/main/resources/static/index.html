@@ -1,45 +1,364 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8" />
+    <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
     <title>Salary Offer Analyzer</title>
+
+    <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #111111;
+      --muted: #6b7280;
+      --card: #f7f7f8;
+      --accent: #111111;
+      --accent-weak: #e5e7eb;
+      --ok: #0ea5e9;
+      --error: #ef4444;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0c0f;
+        --fg: #f3f4f6;
+        --muted: #9ca3af;
+        --card: #121319;
+        --accent: #f3f4f6;
+        --accent-weak: #1f2430;
+        --ok: #38bdf8;
+        --error: #f87171;
+        color-scheme: dark;
+      }
+    }
+
+    /* Reset-ish */
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--fg);
+    }
+
+    /* Layout */
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+    header, footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+      font-weight: 600;
+    }
+    header .sub {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--accent-weak);
+      border-radius: 10px;
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    /* Upload */
+    .dropzone {
+      border: 1.5px dashed var(--accent-weak);
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      transition: border-color 120ms ease, background 120ms ease;
+      background: transparent;
+    }
+    .dropzone.dragover {
+      border-color: var(--ok);
+      background: color-mix(in hsl, var(--ok) 8%, transparent);
+    }
+    .dropzone strong { color: var(--fg); }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--accent-weak);
+      background: var(--bg);
+      color: var(--fg);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn.primary {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Status / output */
+    .row { display: grid; gap: 6px; }
+    .label { font-size: 12px; color: var(--muted); }
+
+    /* >>> Response box fixes <<< */
+    pre {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      border: 1px solid var(--accent-weak);
+      border-radius: 8px;
+
+      /* Important fixes */
+      white-space: pre-wrap;   /* wrap multi-line JSON nicely */
+      word-wrap: break-word;   /* break long tokens if needed */
+      overflow-y: auto;        /* vertical scroll only */
+      overflow-x: hidden;      /* no horizontal scroll */
+
+      min-height: 220px;       /* bigger default box */
+      max-height: 420px;       /* nice readable window */
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .error { color: var(--error); }
+
+    /* Spinner (pure CSS) */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--accent-weak);
+      border-top-color: var(--fg);
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 800ms linear infinite;
+      vertical-align: -3px;
+      margin-left: 6px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 12px;
+      justify-content: center;
+      padding-top: 8px;
+    }
+    a { color: inherit; }
+  </style>
 </head>
+
 <body>
+<div class="container">
+    <header>
+        <div>
+            <h1>Salary Offer Analyzer</h1>
 
-<h2>Upload Offer PDF</h2>
+        </div>
+    </header>
 
-<input type="file" id="file" accept="application/pdf">
-<button onclick="analyze()">Analyze</button>
+    <section class="card" aria-labelledby="uploadTitle">
+        <div class="row">
+            <div id="uploadTitle" class="label">Upload Offer Letter (PDF)</div>
+            <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload PDF by clicking or dropping">
+                <div>
+                    <strong>Drag &amp; drop</strong> a PDF here, or
+                </div>
+                <div class="controls">
+                    <input id="fileInput" type="file" accept="application/pdf" hidden />
+                    <button id="chooseBtn" class="btn">Choose PDF</button>
+                    <button id="analyzeBtn" class="btn primary" disabled>
+                        Analyze
+                        <span id="spinner" class="spinner" style="display:none"></span>
+                    </button>
+                </div>
+                <div id="fileName" class="label" aria-live="polite"></div>
+            </div>
+        </div>
 
-<pre id="output"></pre>
+        <div class="row">
+            <div class="label">Response</div>
+            <pre id="output" aria-live="polite">{}</pre>
+        </div>
+
+
+    </section>
+
+
+</div>
 
 <script>
-async function analyze() {
-    const file = document.getElementById("file").files[0];
-    if (!file) {
-        alert("Choose a PDF first!");
+    const ENDPOINT = '/analyze-offer';
+
+    const fileInput  = document.getElementById('fileInput');
+    const chooseBtn  = document.getElementById('chooseBtn');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const dropzone   = document.getElementById('dropzone');
+    const fileNameEl = document.getElementById('fileName');
+    const outputEl   = document.getElementById('output');
+    const spinnerEl  = document.getElementById('spinner');
+
+    let selectedFile = null;
+
+    function setFile(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf') {
+        showError('Please select a PDF file.');
         return;
+      }
+      selectedFile = file;
+      fileNameEl.textContent = `${file.name} • ${(file.size/1024/1024).toFixed(2)} MB`;
+      analyzeBtn.disabled = false;
+      clearOutput();
     }
 
-    const form = new FormData();
-    form.append("file", file);
+    // Collapsible JSON renderer (kept from your code)
+    function renderJson(json) {
+      function createNode(key, value) {
+        const wrapper = document.createElement("div");
+        wrapper.style.marginLeft = "12px";
 
-    document.getElementById("output").textContent = "Analyzing...";
+        if (typeof value === "object" && value !== null) {
+          const details = document.createElement("details");
+          const summary = document.createElement("summary");
+          summary.textContent = key;
+          details.appendChild(summary);
 
-    const res = await fetch("/analyze-offer", {
-        method: "POST",
-        body: form
+          Object.entries(value).forEach(([k, v]) => {
+            details.appendChild(createNode(k, v));
+          });
+
+          wrapper.appendChild(details);
+        } else {
+          const line = document.createElement("div");
+          line.innerHTML = `<b>${key}:</b> ${value}`;
+          wrapper.appendChild(line);
+        }
+
+        return wrapper;
+      }
+
+      outputEl.innerHTML = ""; // clear old
+      Object.entries(json).forEach(([key, value]) => {
+        outputEl.appendChild(createNode(key, value));
+      });
+    }
+
+    function showLoading(loading) {
+      analyzeBtn.disabled = loading || !selectedFile;
+      spinnerEl.style.display = loading ? 'inline-block' : 'none';
+    }
+
+    function showError(msg) {
+      outputEl.textContent = msg;
+      outputEl.classList.add('error');
+    }
+
+    function clearOutput() {
+      outputEl.textContent = '{}';
+      outputEl.classList.remove('error');
+    }
+
+    // Optional: classic pretty printer (unused but left for fallback)
+    function prettyPrintJson(obj) {
+      outputEl.textContent = JSON.stringify(obj, null, 2);
+      outputEl.classList.remove('error');
+    }
+
+    // Choose
+    chooseBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => setFile(e.target.files[0]));
+
+    // Drag & Drop
+    ['dragenter','dragover'].forEach(ev =>
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        dropzone.classList.add('dragover');
+      })
+    );
+    ['dragleave','drop'].forEach(ev =>
+      dropzone.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        dropzone.classList.remove('dragover');
+      })
+    );
+    dropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      setFile(file);
     });
 
-    const text = await res.text();
-    try {
-        document.getElementById("output").textContent =
-            JSON.stringify(JSON.parse(text), null, 2);
-    } catch {
-        document.getElementById("output").textContent = text;
-    }
-}
-</script>
+    // Keyboard activation
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
 
+    // Analyze
+    analyzeBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      clearOutput();
+      showLoading(true);
+
+      try {
+        const form = new FormData();
+        form.append('file', selectedFile);
+
+        const res = await fetch(ENDPOINT, { method: 'POST', body: form });
+        const text = await res.text();
+
+        if (!res.ok) {
+          // Try parse JSON error; else show raw text
+          try {
+            const errJson = JSON.parse(text);
+            showError(`HTTP ${res.status} - ${res.statusText}\n` + JSON.stringify(errJson, null, 2));
+          } catch {
+            showError(`HTTP ${res.status} - ${res.statusText}\n${text}`);
+          }
+          return;
+        }
+
+        // Parse success JSON; else show text
+        try {
+          const json = JSON.parse(text);
+          renderJson(json);
+        } catch {
+          outputEl.textContent = text;
+          outputEl.classList.remove('error');
+        }
+      } catch (err) {
+        showError('Request failed. Check server is running and endpoint is correct.');
+        console.error(err);
+      } finally {
+        showLoading(false);
+      }
+    });
+  </script>
 </body>
 </html>
